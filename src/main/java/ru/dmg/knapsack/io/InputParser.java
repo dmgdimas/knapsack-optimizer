@@ -14,12 +14,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class InputParser {
+public final class InputParser {
 
     private InputParser() {
     }
 
-    private record RawItem(String name, BigDecimal weightKg, long value) {
+    private record RawItem(
+            String name,
+            BigDecimal weightKg,
+            long value,
+            Integer maxCount,
+            int lineNo
+    ) {
     }
 
     public static KnapsackInput parse(Path path) throws IOException {
@@ -31,9 +37,9 @@ public class InputParser {
             String line;
             int lineNo = 0;
 
-            while ((line = reader.readLine()) != null ) {
+            while ((line = reader.readLine()) != null) {
                 lineNo++;
-                line = line.strip();
+                line = line.trim();
 
                 if (line.isEmpty() || line.startsWith("#")) {
                     continue;
@@ -41,8 +47,8 @@ public class InputParser {
 
                 if (line.contains("=")) {
                     String[] parts = line.split("=", 2);
-                    String key = parts[0].strip();
-                    String value = parts[1].strip();
+                    String key = parts[0].trim();
+                    String value = parts[1].trim();
 
                     switch (key) {
                         case "capacityKg" -> capacityKg = parseDecimal(value, lineNo, "capacityKg");
@@ -54,8 +60,25 @@ public class InputParser {
                 }
             }
         }
-        if (capacityKg == null) throw new IllegalArgumentException("В файле не задан capacityKg");
-        if (capacityKg.signum() < 0) throw new IllegalArgumentException("capacityKg не может быть отрицательным");
+
+        if (capacityKg == null) {
+            throw new IllegalArgumentException("В файле не задан capacityKg");
+        }
+        if (capacityKg.signum() < 0) {
+            throw new IllegalArgumentException("capacityKg не может быть отрицательным");
+        }
+
+        if (mode == KnapsackMode.BOUNDED) {
+            for (RawItem raw : rawItems) {
+                if (raw.maxCount() == null) {
+                    throw error(
+                            raw.lineNo(),
+                            "Для режима bounded укажите количество 4-м полем: "
+                                    + "Название;Вес_в_кг;Полезность;Количество"
+                    );
+                }
+            }
+        }
 
         int scale = commonScale(capacityKg, rawItems);
         BigDecimal multiplier = BigDecimal.TEN.pow(scale);
@@ -69,20 +92,23 @@ public class InputParser {
                     multiplier,
                     "вес предмета '" + raw.name() + "'"
             );
-            items.add(new Item(raw.name(), weight, raw.value()));
+
+            int maxCount = mode == KnapsackMode.BOUNDED ? raw.maxCount() : 1;
+
+            items.add(new Item(raw.name(), weight, raw.value(), maxCount));
         }
 
         return new KnapsackInput(capacity, scale, mode, items);
     }
 
     private static RawItem parseItem(String line, int lineNo) {
-        String[] parts = line.split(";", 3);
-        if (parts.length != 3) {
-            throw error(lineNo, "Ожидался формат: Название;Вес_в_кг;Полезность");
+        String[] parts = line.split(";", 4);
+        if (parts.length < 3) {
+            throw error(lineNo, "Ожидался формат: Название;Вес_в_кг;Полезность[;Количество]");
         }
 
-        String name = parts[0].strip();
-        BigDecimal weightKg = parseDecimal(parts[1].strip(), lineNo, "вес");
+        String name = parts[0].trim();
+        BigDecimal weightKg = parseDecimal(parts[1].trim(), lineNo, "вес");
 
         if (weightKg.signum() < 0) {
             throw error(lineNo, "Вес не может быть отрицательным");
@@ -90,7 +116,7 @@ public class InputParser {
 
         long value;
         try {
-            value = Long.parseLong(parts[2].strip());
+            value = Long.parseLong(parts[2].trim());
         } catch (NumberFormatException e) {
             throw error(lineNo, "Полезность должна быть целым числом");
         }
@@ -99,7 +125,20 @@ public class InputParser {
             throw error(lineNo, "Полезность не может быть отрицательной");
         }
 
-        return new RawItem(name, weightKg, value);
+        Integer maxCount = null;
+        if (parts.length == 4 && !parts[3].trim().isEmpty()) {
+            try {
+                maxCount = Integer.parseInt(parts[3].trim());
+            } catch (NumberFormatException e) {
+                throw error(lineNo, "Количество должно быть целым числом");
+            }
+
+            if (maxCount < 0) {
+                throw error(lineNo, "Количество не может быть отрицательным");
+            }
+        }
+
+        return new RawItem(name, weightKg, value, maxCount, lineNo);
     }
 
     private static BigDecimal parseDecimal(String text, int lineNo, String field) {
@@ -111,7 +150,7 @@ public class InputParser {
     }
 
     private static KnapsackMode parseMode(String text, int lineNo) {
-        String normalized = text.strip().toUpperCase(Locale.ROOT).replace('-', '_');
+        String normalized = text.trim().toUpperCase(Locale.ROOT).replace('-', '_');
 
         return switch (normalized) {
             case "0/1", "01", "0_1", "ZERO_ONE" -> KnapsackMode.ZERO_ONE;
