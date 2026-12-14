@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Задача о рюкзаке</title>
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --border: #e5e7eb;
+            --error: #dc2626;
+            --error-bg: #fee2e2;
+            --success-bg: #ecfdf5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            margin: 0 0 24px;
+            color: var(--muted);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 15px;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid rgba(37, 99, 235, 0.25);
+            border-color: var(--primary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        td input {
+            width: 100%;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            background: #e5e7eb;
+            color: var(--text);
+        }
+
+        button:hover {
+            filter: brightness(0.97);
+        }
+
+        button.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        button.primary:hover {
+            background: var(--primary-dark);
+        }
+
+        button.remove {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 8px 12px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .error {
+            background: var(--error-bg);
+            color: var(--error);
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .metric {
+            background: var(--success-bg);
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .metric .label {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .metric .value {
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Оптимизация рюкзака</h1>
+    <p class="subtitle">
+        Учебный проект по методам оптимизации: 0/1, ограниченный и неограниченный рюкзак.
+    </p>
+
+    <div class="card">
+        <div class="grid">
+            <label>
+                Режим задачи
+                <select id="mode">
+                    <option value="ZERO_ONE">0/1 рюкзак</option>
+                    <option value="BOUNDED">Ограниченный рюкзак</option>
+                    <option value="UNBOUNDED">Неограниченный рюкзак</option>
+                </select>
+            </label>
+
+            <label>
+                Вместимость рюкзака, кг
+                <input id="capacity" type="text" inputmode="decimal" value="15.0">
+            </label>
+        </div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Название</th>
+                <th>Вес, кг</th>
+                <th>Полезность</th>
+                <th class="max-count-col">Макс. кол-во</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+        </table>
+
+        <div class="actions">
+            <button id="addRow" type="button">Добавить предмет</button>
+            <button id="loadExample" type="button">Загрузить пример</button>
+            <button id="solve" class="primary" type="button">Решить</button>
+        </div>
+    </div>
+
+    <div id="error" class="error hidden"></div>
+
+    <div id="result" class="card hidden">
+        <h2>Результат</h2>
+        <p class="muted">Режим: <span id="modeOut"></span></p>
+
+        <div class="result-grid">
+            <div class="metric">
+                <div class="label">Максимальная полезность</div>
+                <div class="value" id="totalValue"></div>
+            </div>
+            <div class="metric">
+                <div class="label">Общий вес</div>
+                <div class="value" id="totalWeight"></div>
+            </div>
+            <div class="metric">
+                <div class="label">Вместимость</div>
+                <div class="value" id="capacityOut"></div>
+            </div>
+            <div class="metric">
+                <div class="label">Свободно</div>
+                <div class="value" id="freeWeight"></div>
+            </div>
+            <div class="metric">
+                <div class="label">Выбрано типов</div>
+                <div class="value" id="selectedTypes"></div>
+            </div>
+            <div class="metric">
+                <div class="label">Всего предметов</div>
+                <div class="value" id="totalItems"></div>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Предмет</th>
+                <th>Количество</th>
+                <th>Вес/шт</th>
+                <th>Полезность/шт</th>
+                <th>Общий вес</th>
+                <th>Общая полезность</th>
+            </tr>
+            </thead>
+            <tbody id="selectionsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const modeSelect = document.getElementById('mode');
+    const capacityInput = document.getElementById('capacity');
+    const itemsBody = document.getElementById('itemsBody');
+    const errorBox = document.getElementById('error');
+    const resultBox = document.getElementById('result');
+
+    const exampleItems = [
+        {name: 'Палатка', weightKg: '3.5', value: 90},
+        {name: 'Спальный мешок', weightKg: '1.2', value: 75},
+        {name: 'Газовая горелка + баллон', weightKg: '1.0', value: 60},
+        {name: 'Набор посуды', weightKg: '0.8', value: 40},
+        {name: 'Аптечка', weightKg: '0.7', value: 80},
+        {name: 'Запас еды', weightKg: '4.0', value: 95},
+        {name: 'Фильтр для воды', weightKg: '0.5', value: 70},
+        {name: 'Тёплая куртка', weightKg: '1.3', value: 78},
+        {name: 'Карта и компас', weightKg: '0.2', value: 50},
+        {name: 'Фонарик + батарейки', weightKg: '0.4', value: 55}
+    ];
+
+    const modeNames = {
+        ZERO_ONE: '0/1 рюкзак',
+        BOUNDED: 'Ограниченный рюкзак',
+        UNBOUNDED: 'Неограниченный рюкзак'
+    };
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[ch]));
+    }
+
+    function addRow(data = {}) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><input class="item-name" type="text" placeholder="Название" value="${escapeHtml(data.name ?? '')}"></td>
+            <td><input class="item-weight" type="text" inputmode="decimal" placeholder="3.5" value="${escapeHtml(data.weightKg ?? '')}"></td>
+            <td><input class="item-value" type="number" min="0" step="1" placeholder="90" value="${escapeHtml(data.value ?? '')}"></td>
+            <td class="max-count-col"><input class="item-count" type="number" min="0" step="1" placeholder="1" value="${escapeHtml(data.maxCount ?? '')}"></td>
+            <td><button type="button" class="remove">Удалить</button></td>
+        `;
+
+        tr.querySelector('.remove').addEventListener('click', () => tr.remove());
+        itemsBody.appendChild(tr);
+        updateMaxCountVisibility();
+    }
+
+    function updateMaxCountVisibility() {
+        const bounded = modeSelect.value === 'BOUNDED';
+
+        document.querySelectorAll('.max-count-col').forEach(el => {
+            el.style.display = bounded ? '' : 'none';
+        });
+
+        if (bounded) {
+            document.querySelectorAll('.item-count').forEach(input => {
+                if (input.value === '') {
+                    input.value = '1';
+                }
+            });
+        }
+    }
+
+    function loadExample() {
+        modeSelect.value = 'ZERO_ONE';
+        capacityInput.value = '15.0';
+        itemsBody.innerHTML = '';
+        exampleItems.forEach(item => addRow(item));
+        hideError();
+        resultBox.classList.add('hidden');
+    }
+
+    function collectRequest() {
+        const mode = modeSelect.value;
+        const capacityText = capacityInput.value.trim();
+
+        const items = Array.from(itemsBody.querySelectorAll('tr')).map(tr => {
+            const name = tr.querySelector('.item-name').value.trim();
+            const weightText = tr.querySelector('.item-weight').value.trim();
+            const valueText = tr.querySelector('.item-value').value.trim();
+            const countText = tr.querySelector('.item-count').value.trim();
+
+            return {
+                name,
+                weightKg: weightText === '' ? null : weightText.replace(',', '.'),
+                value: valueText === '' ? null : Number(valueText),
+                maxCount: mode === 'BOUNDED'
+                    ? (countText === '' ? null : Number(countText))
+                    : null
+            };
+        }).filter(item => item.name !== '' || item.weightKg !== null || item.value !== null);
+
+        return {
+            capacityKg: capacityText === '' ? null : capacityText.replace(',', '.'),
+            mode,
+            items
+        };
+    }
+
+    function showError(message) {
+        errorBox.textContent = message;
+        errorBox.classList.remove('hidden');
+        resultBox.classList.add('hidden');
+    }
+
+    function hideError() {
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+    }
+
+    function formatNumber(value) {
+        return Number(value).toLocaleString('ru-RU');
+    }
+
+    function renderResult(data) {
+        document.getElementById('modeOut').textContent = modeNames[data.mode] ?? data.mode;
+        document.getElementById('totalValue').textContent = formatNumber(data.totalValue);
+        document.getElementById('totalWeight').textContent = data.totalWeightKg + ' кг';
+        document.getElementById('capacityOut').textContent = data.capacityKg + ' кг';
+        document.getElementById('freeWeight').textContent = data.freeWeightKg + ' кг';
+        document.getElementById('selectedTypes').textContent = formatNumber(data.selectedTypes);
+        document.getElementById('totalItems').textContent = formatNumber(data.totalItemCount);
+
+        const selectionsBody = document.getElementById('selectionsBody');
+        selectionsBody.innerHTML = '';
+
+        if (data.selections.length === 0) {
+            selectionsBody.innerHTML = '<tr><td colspan="6" class="muted">Ничего не выбрано</td></tr>';
+        } else {
+            for (const selection of data.selections) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${escapeHtml(selection.name)}</td>
+                    <td>${formatNumber(selection.count)}</td>
+                    <td>${escapeHtml(selection.weightKg)} кг</td>
+                    <td>${formatNumber(selection.value)}</td>
+                    <td>${escapeHtml(selection.totalWeightKg)} кг</td>
+                    <td>${formatNumber(selection.totalValue)}</td>
+                `;
+                selectionsBody.appendChild(tr);
+            }
+        }
+
+        resultBox.classList.remove('hidden');
+    }
+
+    async function solve() {
+        hideError();
+
+        const request = collectRequest();
+
+        try {
+            const response = await fetch('/api/solve', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(request)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                showError(data.error ?? 'Ошибка при решении задачи');
+                return;
+            }
+
+            renderResult(data);
+        } catch (e) {
+            showError('Не удалось отправить запрос: ' + e.message);
+        }
+    }
+
+    document.getElementById('addRow').addEventListener('click', () => addRow());
+    document.getElementById('loadExample').addEventListener('click', loadExample);
+    document.getElementById('solve').addEventListener('click', solve);
+    modeSelect.addEventListener('change', updateMaxCountVisibility);
+
+    loadExample();
+</script>
+</body>
+</html>
